@@ -11,7 +11,7 @@
   const winStats = document.getElementById("win-stats");
   const overlayNextBtn = document.getElementById("overlay-next-btn");
 
-  // Legend: '#' wall, ' ' floor, '.' target, '$' box, '@' player, '*' box on target, '+' player on target
+  // Legend: '#' wall, 'X' static obstacle, ' ' floor, '.' target, '$' box, '@' player, '*' box on target, '+' player on target
   const LEVELS = [
     [
       "#######",
@@ -26,7 +26,7 @@
       "########",
       "#  #   #",
       "#  $ . #",
-      "#  #@# #",
+      "# X#@# #",
       "#  $ . #",
       "#      #",
       "########"
@@ -35,7 +35,7 @@
       "#########",
       "#   #   #",
       "# $ . $ #",
-      "# # @ # #",
+      "# X @ X #",
       "# . $ . #",
       "#   #   #",
       "#########"
@@ -93,7 +93,7 @@
       const row = [];
       for (let x = 0; x < raw[y].length; x++) {
         const ch = raw[y][x];
-        row.push(ch === "#" ? "#" : " ");
+        row.push(ch === "#" || ch === "X" ? ch : " ");
         if (ch === "." || ch === "*" || ch === "+") state.targets.set(keyFor(x, y), targetId++);
         if (ch === "$" || ch === "*") state.boxes.set(keyFor(x, y), crateId++);
         if (ch === "@" || ch === "+") state.player = { x, y, dir: "down" };
@@ -141,6 +141,11 @@
     return state.targets.size > 0;
   }
 
+  function isBlocked(x, y) {
+    const cell = state.grid[y]?.[x];
+    return cell === undefined || cell === "#" || cell === "X";
+  }
+
   function tryMove(dx, dy) {
     if (state.won) return;
 
@@ -151,7 +156,7 @@
 
     const nx = state.player.x + dx;
     const ny = state.player.y + dy;
-    if (state.grid[ny]?.[nx] === "#") return;
+    if (isBlocked(nx, ny)) return;
 
     const nextKey = keyFor(nx, ny);
     const hasBox = state.boxes.has(nextKey);
@@ -160,7 +165,7 @@
       const bx = nx + dx;
       const by = ny + dy;
       const beyondKey = keyFor(bx, by);
-      if (state.grid[by]?.[bx] === "#" || state.boxes.has(beyondKey)) return;
+      if (isBlocked(bx, by) || state.boxes.has(beyondKey)) return;
 
       state.history.push({
         player: { ...state.player },
@@ -244,6 +249,28 @@
           ctx.strokeStyle = COLORS.wallBorder;
           ctx.lineWidth = 1;
           ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+        } else if (cell === "X") {
+          // Static obstacle pillar
+          ctx.fillStyle = (x + y) % 2 === 0 ? COLORS.floorEven : COLORS.floorOdd;
+          ctx.fillRect(px, py, ts, ts);
+
+          const pad = Math.max(4, ts * 0.12);
+          ctx.fillStyle = "#475569";
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(px + pad, py + pad, ts - pad * 2, ts - pad * 2, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px + pad + 4, py + pad + 4);
+          ctx.lineTo(px + ts - pad - 4, py + ts - pad - 4);
+          ctx.moveTo(px + ts - pad - 4, py + pad + 4);
+          ctx.lineTo(px + pad + 4, py + ts - pad - 4);
+          ctx.stroke();
         } else {
           // Subtle checkerboard floor tile with crisp grid lines
           ctx.fillStyle = (x + y) % 2 === 0 ? COLORS.floorEven : COLORS.floorOdd;
