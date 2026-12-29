@@ -224,6 +224,16 @@
     state.player = { x: nx, y: ny, dir: state.player.dir };
     state.moves += 1;
 
+    // Check if player stepped onto a hazard or pushed a crate onto a hazard
+    const playerHitBeforePatrol = state.hazards.some(
+      (h) => h.x === state.player.x && h.y === state.player.y
+    );
+    const crateHitHazard = state.hazards.some((h) => state.boxes.has(keyFor(h.x, h.y)));
+    if (playerHitBeforePatrol || crateHitHazard) {
+      loadLevel(state.levelIndex);
+      return;
+    }
+
     // Advance each hazard 1 step along its patrol, reversing at walls/obstacles/crates
     for (const h of state.hazards) {
       const hx = h.x + h.dx;
@@ -237,13 +247,9 @@
       }
     }
 
-    // Check hazard collision
+    // Check hazard collision after patrol
     if (state.hazards.some((h) => h.x === state.player.x && h.y === state.player.y)) {
-      state.lost = true;
-      winStats.textContent = "Caught by a moving hazard! Press Z to undo or R to retry.";
-      winOverlay.querySelector("h2").textContent = "Hazard Hit!";
-      winOverlay.classList.remove("hidden");
-      updateHUD();
+      loadLevel(state.levelIndex);
       return;
     }
 
