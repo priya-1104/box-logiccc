@@ -66,7 +66,7 @@
     grid: [],
     targets: new Set(),
     boxes: new Set(),
-    player: { x: 0, y: 0 },
+    player: { x: 0, y: 0, dir: "down" },
     moves: 0,
     history: [],
     won: false,
@@ -94,7 +94,7 @@
         row.push(ch === "#" ? "#" : " ");
         if (ch === "." || ch === "*" || ch === "+") state.targets.add(keyFor(x, y));
         if (ch === "$" || ch === "*") state.boxes.add(keyFor(x, y));
-        if (ch === "@" || ch === "+") state.player = { x, y };
+        if (ch === "@" || ch === "+") state.player = { x, y, dir: "down" };
       }
       state.grid.push(row);
     }
@@ -142,6 +142,11 @@
   function tryMove(dx, dy) {
     if (state.won) return;
 
+    if (dy < 0) state.player.dir = "up";
+    else if (dy > 0) state.player.dir = "down";
+    else if (dx < 0) state.player.dir = "left";
+    else if (dx > 0) state.player.dir = "right";
+
     const nx = state.player.x + dx;
     const ny = state.player.y + dy;
     if (state.grid[ny]?.[nx] === "#") return;
@@ -171,7 +176,7 @@
       });
     }
 
-    state.player = { x: nx, y: ny };
+    state.player = { x: nx, y: ny, dir: state.player.dir };
     state.moves += 1;
 
     if (checkWin()) {
@@ -273,13 +278,29 @@
 
     const ppx = ox + state.player.x * ts + ts / 2;
     const ppy = oy + state.player.y * ts + ts / 2;
+    const radius = ts * 0.32;
+
+    // Player body
     ctx.fillStyle = COLORS.player;
     ctx.beginPath();
-    ctx.arc(ppx, ppy, ts * 0.3, 0, Math.PI * 2);
+    ctx.arc(ppx, ppy, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = COLORS.playerAccent;
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    // Directional eyes/visor
+    const dirOffsets = {
+      up: { x: 0, y: -radius * 0.35 },
+      down: { x: 0, y: radius * 0.35 },
+      left: { x: -radius * 0.35, y: 0 },
+      right: { x: radius * 0.35, y: 0 }
+    };
+    const look = dirOffsets[state.player.dir] || dirOffsets.down;
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(ppx + look.x, ppy + look.y, Math.max(2.5, radius * 0.28), 0, Math.PI * 2);
+    ctx.fill();
 
     requestAnimationFrame(render);
   }
