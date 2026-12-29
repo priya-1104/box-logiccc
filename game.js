@@ -43,10 +43,15 @@
   ];
 
   const COLORS = {
-    floor: "#111827",
-    floorGrid: "#1f2937",
-    wall: "#334155",
-    wallTop: "#475569",
+    boardBg: "#090f1d",
+    boardBorder: "#475569",
+    floorEven: "#111827",
+    floorOdd: "#141d2e",
+    floorGrid: "#1e293b",
+    wallBase: "#1e293b",
+    wallTop: "#334155",
+    wallHighlight: "#475569",
+    wallBorder: "#0f172a",
     target: "#38bdf8",
     box: "#d97706",
     boxBorder: "#fbbf24",
@@ -196,24 +201,49 @@
     const ts = state.tileSize;
     const ox = state.offsetX;
     const oy = state.offsetY;
+    const rows = state.grid.length;
+    const cols = state.grid[0].length;
+    const boardW = cols * ts;
+    const boardH = rows * ts;
 
-    for (let y = 0; y < state.grid.length; y++) {
-      for (let x = 0; x < state.grid[y].length; x++) {
+    // Outer boundary frame defining the playable puzzle board
+    const framePad = 6;
+    ctx.fillStyle = COLORS.boardBg;
+    ctx.strokeStyle = COLORS.boardBorder;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(ox - framePad, oy - framePad, boardW + framePad * 2, boardH + framePad * 2, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
         const px = ox + x * ts;
         const py = oy + y * ts;
         const cell = state.grid[y][x];
 
         if (cell === "#") {
-          ctx.fillStyle = COLORS.wall;
+          // Wall tile with beveled top face and clear border
+          ctx.fillStyle = COLORS.wallBase;
           ctx.fillRect(px, py, ts, ts);
+
           ctx.fillStyle = COLORS.wallTop;
           ctx.fillRect(px + 2, py + 2, ts - 4, ts - 6);
+
+          ctx.fillStyle = COLORS.wallHighlight;
+          ctx.fillRect(px + 2, py + 2, ts - 4, 3);
+
+          ctx.strokeStyle = COLORS.wallBorder;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
         } else {
-          ctx.fillStyle = COLORS.floor;
+          // Subtle checkerboard floor tile with crisp grid lines
+          ctx.fillStyle = (x + y) % 2 === 0 ? COLORS.floorEven : COLORS.floorOdd;
           ctx.fillRect(px, py, ts, ts);
+
           ctx.strokeStyle = COLORS.floorGrid;
           ctx.lineWidth = 1;
-          ctx.strokeRect(px, py, ts, ts);
+          ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
         }
 
         if (state.targets.has(keyFor(x, y))) {
