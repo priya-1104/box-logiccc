@@ -222,6 +222,15 @@
     return cell === undefined || cell === "#" || cell === "X";
   }
 
+  function wouldDeadlockCrate(x, y, crateNum) {
+    const key = keyFor(x, y);
+    if (state.targets.get(key) === crateNum) return false;
+
+    const blockedVert = isBlocked(x, y - 1) || isBlocked(x, y + 1);
+    const blockedHoriz = isBlocked(x - 1, y) || isBlocked(x + 1, y);
+    return blockedVert && blockedHoriz;
+  }
+
   function tryMove(dx, dy) {
     if (state.won || state.lost) return;
 
@@ -246,6 +255,10 @@
       const crateNum = state.boxes.get(nextKey);
       // Prevent pushing a crate onto a mismatched numbered target zone
       if (state.targets.has(beyondKey) && state.targets.get(beyondKey) !== crateNum) {
+        return;
+      }
+      // Prevent pushing a crate into a corner deadlock (unless it's its matching target)
+      if (wouldDeadlockCrate(bx, by, crateNum)) {
         return;
       }
 
