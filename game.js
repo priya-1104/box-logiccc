@@ -64,7 +64,7 @@
   const state = {
     levelIndex: 0,
     grid: [],
-    targets: new Set(),
+    targets: new Map(),
     boxes: new Map(),
     player: { x: 0, y: 0, dir: "down" },
     moves: 0,
@@ -88,12 +88,13 @@
     state.won = false;
 
     let crateId = 1;
+    let targetId = 1;
     for (let y = 0; y < raw.length; y++) {
       const row = [];
       for (let x = 0; x < raw[y].length; x++) {
         const ch = raw[y][x];
         row.push(ch === "#" ? "#" : " ");
-        if (ch === "." || ch === "*" || ch === "+") state.targets.add(keyFor(x, y));
+        if (ch === "." || ch === "*" || ch === "+") state.targets.set(keyFor(x, y), targetId++);
         if (ch === "$" || ch === "*") state.boxes.set(keyFor(x, y), crateId++);
         if (ch === "@" || ch === "+") state.player = { x, y, dir: "down" };
       }
@@ -134,8 +135,8 @@
   }
 
   function checkWin() {
-    for (const target of state.targets) {
-      if (!state.boxes.has(target)) return false;
+    for (const [targetKey, targetNum] of state.targets.entries()) {
+      if (state.boxes.get(targetKey) !== targetNum) return false;
     }
     return state.targets.size > 0;
   }
@@ -253,11 +254,24 @@
           ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
         }
 
-        if (state.targets.has(keyFor(x, y))) {
+        const tileKey = keyFor(x, y);
+        if (state.targets.has(tileKey)) {
+          const targetNum = state.targets.get(tileKey);
+          const pad = Math.max(6, ts * 0.16);
+          ctx.strokeStyle = COLORS.target;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(px + pad, py + pad, ts - pad * 2, ts - pad * 2);
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fillRect(px + pad, py + pad, ts - pad * 2, ts - pad * 2);
+
           ctx.fillStyle = COLORS.target;
-          ctx.beginPath();
-          ctx.arc(px + ts / 2, py + ts / 2, ts * 0.16, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.font = `700 ${Math.max(11, Math.floor(ts * 0.34))}px system-ui, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(targetNum), px + ts / 2, py + ts / 2 + 1);
         }
       }
     }
@@ -266,7 +280,7 @@
       const [bx, by] = boxKey.split(",").map(Number);
       const px = ox + bx * ts;
       const py = oy + by * ts;
-      const onTarget = state.targets.has(boxKey);
+      const onTarget = state.targets.get(boxKey) === crateNum;
       const pad = Math.max(4, ts * 0.1);
       const size = ts - pad * 2;
 
