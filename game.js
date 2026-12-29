@@ -199,6 +199,7 @@
   }
 
   function resizeCanvas() {
+    if (state.grid.length === 0) return;
     const stage = canvas.parentElement;
     const rect = stage.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -376,6 +377,10 @@
   }
 
   function render() {
+    if (state.grid.length === 0 || gameShell.classList.contains("hidden")) {
+      requestAnimationFrame(render);
+      return;
+    }
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     ctx.clearRect(0, 0, width, height);
