@@ -1,0 +1,278 @@
+(() => {
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const levelDisplay = document.getElementById("level-display");
+  const movesDisplay = document.getElementById("moves-display");
+  const undoBtn = document.getElementById("undo-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const winOverlay = document.getElementById("win-overlay");
+  const winStats = document.getElementById("win-stats");
+  const overlayNextBtn = document.getElementById("overlay-next-btn");
+
+  // Legend: '#' wall, ' ' floor, '.' target, '$' box, '@' player, '*' box on target, '+' player on target
+  const LEVELS = [
+    [
+      "#######",
+      "#     #",
+      "# .$. #",
+      "# $@$ #",
+      "# .$. #",
+      "#     #",
+      "#######"
+    ],
+    [
+      "########",
+      "#  #   #",
+      "#  $ . #",
+      "#  #@# #",
+      "#  $ . #",
+      "#      #",
+      "########"
+    ],
+    [
+      "#########",
+      "#   #   #",
+      "# $ . $ #",
+      "# # @ # #",
+      "# . $ . #",
+      "#   #   #",
+      "#########"
+    ]
+  ];
+
+  const COLORS = {
+    floor: "#111827",
+    floorGrid: "#1f2937",
+    wall: "#334155",
+    wallTop: "#475569",
+    target: "#38bdf8",
+    box: "#d97706",
+    boxBorder: "#fbbf24",
+    boxOnTarget: "#16a34a",
+    boxOnTargetBorder: "#4ade80",
+    player: "#e2e8f0",
+    playerAccent: "#38bdf8"
+  };
+
+  const state = {
+    levelIndex: 0,
+    grid: [],
+    targets: new Set(),
+    boxes: new Set(),
+    player: { x: 0, y: 0 },
+    moves: 0,
+    history: [],
+    won: false,
+    tileSize: 48,
+    offsetX: 0,
+    offsetY: 0
+  };
+
+  const keyFor = (x, y) => `${x},${y}`;
+
+  function loadLevel(index) {
+    state.levelIndex = index % LEVELS.length;
+    const raw = LEVELS[state.levelIndex];
+    state.grid = [];
+    state.targets.clear();
+    state.boxes.clear();
+    state.history = [];
+    state.moves = 0;
+    state.won = false;
+
+    for (let y = 0; y < raw.length; y++) {
+      const row = [];
+      for (let x = 0; x < raw[y].length; x++) {
+        const ch = raw[y][x];
+        row.push(ch === "#" ? "#" : " ");
+        if (ch === "." || ch === "*" || ch === "+") state.targets.add(keyFor(x, y));
+        if (ch === "$" || ch === "*") state.boxes.add(keyFor(x, y));
+        if (ch === "@" || ch === "+") state.player = { x, y };
+      }
+      state.grid.push(row);
+    }
+
+    winOverlay.classList.add("hidden");
+    nextBtn.disabled = true;
+    updateHUD();
+    resizeCanvas();
+  }
+
+  function resizeCanvas() {
+    const stage = canvas.parentElement;
+    const rect = stage.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.max(320, Math.floor(rect.width));
+    const height = Math.max(240, Math.floor(rect.height));
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const rows = state.grid.length;
+    const cols = state.grid[0].length;
+    const padding = 32;
+    state.tileSize = Math.floor(Math.min((width - padding) / cols, (height - padding) / rows));
+    state.offsetX = Math.floor((width - cols * state.tileSize) / 2);
+    state.offsetY = Math.floor((height - rows * state.tileSize) / 2);
+  }
+
+  function updateHUD() {
+    levelDisplay.textContent = `${state.levelIndex + 1} / ${LEVELS.length}`;
+    movesDisplay.textContent = String(state.moves);
+    undoBtn.disabled = state.history.length === 0 || state.won;
+  }
+
+  function checkWin() {
+    for (const target of state.targets) {
+      if (!state.boxes.has(target)) return false;
+    }
+    return state.targets.size > 0;
+  }
+
+  function tryMove(dx, dy) {
+    if (state.won) return;
+
+    const nx = state.player.x + dx;
+    const ny = state.player.y + dy;
+    if (state.grid[ny]?.[nx] === "#") return;
+
+    const nextKey = keyFor(nx, ny);
+    const hasBox = state.boxes.has(nextKey);
+
+    if (hasBox) {
+      const bx = nx + dx;
+      const by = ny + dy;
+      const beyondKey = keyFor(bx, by);
+      if (state.grid[by]?.[bx] === "#" || state.boxes.has(beyondKey)) return;
+
+      state.history.push({
+        player: { ...state.player },
+        boxes: new Set(state.boxes),
+        moves: state.moves
+      });
+
+      state.boxes.delete(nextKey);
+      state.boxes.add(beyondKey);
+    } else {
+      state.history.push({
+        player: { ...state.player },
+        boxes: new Set(state.boxes),
+        moves: state.moves
+      });
+    }
+
+    state.player = { x: nx, y: ny };
+    state.moves += 1;
+
+    if (checkWin()) {
+      state.won = true;
+      winStats.textContent = `Solved in ${state.moves} move${state.moves === 1 ? "" : "s"}`;
+      winOverlay.classList.remove("hidden");
+      nextBtn.disabled = false;
+    }
+
+    updateHUD();
+  }
+
+  function undo() {
+    if (state.history.length === 0 || state.won) return;
+    const prev = state.history.pop();
+    state.player = prev.player;
+    state.boxes = prev.boxes;
+    state.moves = prev.moves;
+    updateHUD();
+  }
+
+  function render() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    ctx.clearRect(0, 0, width, height);
+
+    const ts = state.tileSize;
+    const ox = state.offsetX;
+    const oy = state.offsetY;
+
+    for (let y = 0; y < state.grid.length; y++) {
+      for (let x = 0; x < state.grid[y].length; x++) {
+        const px = ox + x * ts;
+        const py = oy + y * ts;
+        const cell = state.grid[y][x];
+
+        if (cell === "#") {
+          ctx.fillStyle = COLORS.wall;
+          ctx.fillRect(px, py, ts, ts);
+          ctx.fillStyle = COLORS.wallTop;
+          ctx.fillRect(px + 2, py + 2, ts - 4, ts - 6);
+        } else {
+          ctx.fillStyle = COLORS.floor;
+          ctx.fillRect(px, py, ts, ts);
+          ctx.strokeStyle = COLORS.floorGrid;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, ts, ts);
+        }
+
+        if (state.targets.has(keyFor(x, y))) {
+          ctx.fillStyle = COLORS.target;
+          ctx.beginPath();
+          ctx.arc(px + ts / 2, py + ts / 2, ts * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    for (const boxKey of state.boxes) {
+      const [bx, by] = boxKey.split(",").map(Number);
+      const px = ox + bx * ts;
+      const py = oy + by * ts;
+      const onTarget = state.targets.has(boxKey);
+      const pad = Math.max(4, ts * 0.12);
+
+      ctx.fillStyle = onTarget ? COLORS.boxOnTarget : COLORS.box;
+      ctx.strokeStyle = onTarget ? COLORS.boxOnTargetBorder : COLORS.boxBorder;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(px + pad, py + pad, ts - pad * 2, ts - pad * 2, 6);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const ppx = ox + state.player.x * ts + ts / 2;
+    const ppy = oy + state.player.y * ts + ts / 2;
+    ctx.fillStyle = COLORS.player;
+    ctx.beginPath();
+    ctx.arc(ppx, ppy, ts * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = COLORS.playerAccent;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    requestAnimationFrame(render);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+      e.preventDefault();
+    }
+    if (key === "arrowup" || key === "w") tryMove(0, -1);
+    else if (key === "arrowdown" || key === "s") tryMove(0, 1);
+    else if (key === "arrowleft" || key === "a") tryMove(-1, 0);
+    else if (key === "arrowright" || key === "d") tryMove(1, 0);
+    else if (key === "z" || key === "u") undo();
+    else if (key === "r") loadLevel(state.levelIndex);
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+  undoBtn.addEventListener("click", undo);
+  resetBtn.addEventListener("click", () => loadLevel(state.levelIndex));
+  nextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
+  overlayNextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
+
+  loadLevel(0);
+  requestAnimationFrame(render);
+})();
