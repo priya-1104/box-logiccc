@@ -78,6 +78,9 @@
     boxBorder: "#fbbf24",
     boxOnTarget: "#16a34a",
     boxOnTargetBorder: "#4ade80",
+    hazard: "#ef4444",
+    hazardBorder: "#fca5a5",
+    hazardTrack: "rgba(239, 68, 68, 0.28)",
     player: "#e2e8f0",
     playerAccent: "#38bdf8"
   };
@@ -87,10 +90,12 @@
     grid: [],
     targets: new Map(),
     boxes: new Map(),
+    hazards: [],
     player: { x: 0, y: 0, dir: "down" },
     moves: 0,
     history: [],
     won: false,
+    lost: false,
     tileSize: 48,
     offsetX: 0,
     offsetY: 0
@@ -98,15 +103,24 @@
 
   const keyFor = (x, y) => `${x},${y}`;
 
+  // Optional per-level patrol hazards: { x, y, dx, dy }
+  const LEVEL_HAZARDS = {
+    2: [{ x: 4, y: 1, dx: 0, dy: 1 }],
+    3: [{ x: 5, y: 2, dx: 1, dy: 0 }],
+    4: [{ x: 5, y: 4, dx: 0, dy: 1 }, { x: 3, y: 7, dx: 1, dy: 0 }]
+  };
+
   function loadLevel(index) {
     state.levelIndex = index % LEVELS.length;
     const raw = LEVELS[state.levelIndex];
     state.grid = [];
     state.targets.clear();
     state.boxes.clear();
+    state.hazards = (LEVEL_HAZARDS[state.levelIndex] || []).map((h) => ({ ...h }));
     state.history = [];
     state.moves = 0;
     state.won = false;
+    state.lost = false;
 
     let crateId = 1;
     let targetId = 1;
@@ -168,7 +182,7 @@
   }
 
   function tryMove(dx, dy) {
-    if (state.won) return;
+    if (state.won || state.lost) return;
 
     if (dy < 0) state.player.dir = "up";
     else if (dy > 0) state.player.dir = "down";
@@ -191,6 +205,7 @@
       state.history.push({
         player: { ...state.player },
         boxes: new Map(state.boxes),
+        hazards: state.hazards.map((h) => ({ ...h })),
         moves: state.moves
       });
 
@@ -201,6 +216,7 @@
       state.history.push({
         player: { ...state.player },
         boxes: new Map(state.boxes),
+        hazards: state.hazards.map((h) => ({ ...h })),
         moves: state.moves
       });
     }
@@ -208,8 +224,32 @@
     state.player = { x: nx, y: ny, dir: state.player.dir };
     state.moves += 1;
 
+    // Advance each hazard 1 step along its patrol, reversing at walls/obstacles/crates
+    for (const h of state.hazards) {
+      const hx = h.x + h.dx;
+      const hy = h.y + h.dy;
+      if (isBlocked(hx, hy) || state.boxes.has(keyFor(hx, hy))) {
+        h.dx = -h.dx;
+        h.dy = -h.dy;
+      } else {
+        h.x = hx;
+        h.y = hy;
+      }
+    }
+
+    // Check hazard collision
+    if (state.hazards.some((h) => h.x === state.player.x && h.y === state.player.y)) {
+      state.lost = true;
+      winStats.textContent = "Caught by a moving hazard! Press Z to undo or R to retry.";
+      winOverlay.querySelector("h2").textContent = "Hazard Hit!";
+      winOverlay.classList.remove("hidden");
+      updateHUD();
+      return;
+    }
+
     if (checkWin()) {
       state.won = true;
+      winOverlay.querySelector("h2").textContent = "Level Complete!";
       winStats.textContent = `Solved in ${state.moves} move${state.moves === 1 ? "" : "s"}`;
       winOverlay.classList.remove("hidden");
       nextBtn.disabled = false;
@@ -223,7 +263,10 @@
     const prev = state.history.pop();
     state.player = prev.player;
     state.boxes = prev.boxes;
+    state.hazards = prev.hazards || state.hazards;
     state.moves = prev.moves;
+    state.lost = false;
+    winOverlay.classList.add("hidden");
     updateHUD();
   }
 
@@ -353,6 +396,36 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(crateNum), px + ts / 2, py + ts / 2 + 1);
+    }
+
+    // Draw moving hazards and their next-step indicator
+    for (const h of state.hazards) {
+      const cx = ox + h.x * ts + ts / 2;
+      const cy = oy + h.y * ts + ts / 2;
+      const r = ts * 0.3;
+
+      // Next-step direction indicator
+      const nx = cx + h.dx * ts * 0.45;
+      const ny = cy + h.dy * ts * 0.45;
+      ctx.strokeStyle = COLORS.hazardTrack;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+
+      // Hazard diamond body
+      ctx.fillStyle = COLORS.hazard;
+      ctx.strokeStyle = COLORS.hazardBorder;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
 
     const ppx = ox + state.player.x * ts + ts / 2;
