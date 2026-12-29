@@ -4,6 +4,8 @@
 
   const levelDisplay = document.getElementById("level-display");
   const movesDisplay = document.getElementById("moves-display");
+  const timerDisplay = document.getElementById("timer-display");
+  const scoreDisplay = document.getElementById("score-display");
   const undoBtn = document.getElementById("undo-btn");
   const resetBtn = document.getElementById("reset-btn");
   const nextBtn = document.getElementById("next-btn");
@@ -128,6 +130,8 @@
     hazards: [],
     player: { x: 0, y: 0, dir: "down" },
     moves: 0,
+    elapsedSeconds: 0,
+    score: 0,
     history: [],
     won: false,
     lost: false,
@@ -160,6 +164,7 @@
     state.hazards = (LEVEL_HAZARDS[state.levelIndex] || []).map((h) => ({ ...h }));
     state.history = [];
     state.moves = 0;
+    state.elapsedSeconds = 0;
     state.won = false;
     state.lost = false;
 
@@ -204,9 +209,17 @@
     state.offsetY = Math.floor((height - rows * state.tileSize) / 2);
   }
 
+  function formatTime(totalSeconds) {
+    const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+    const secs = String(totalSeconds % 60).padStart(2, "0");
+    return `${mins}:${secs}`;
+  }
+
   function updateHUD() {
     levelDisplay.textContent = `${state.levelIndex + 1} / ${LEVELS.length}`;
     movesDisplay.textContent = String(state.moves);
+    timerDisplay.textContent = formatTime(state.elapsedSeconds);
+    scoreDisplay.textContent = String(state.score);
     undoBtn.disabled = state.history.length === 0 || state.won;
   }
 
@@ -271,6 +284,9 @@
 
       state.boxes.delete(nextKey);
       state.boxes.set(beyondKey, crateNum);
+      if (state.targets.get(beyondKey) === crateNum) {
+        state.score += 50;
+      }
     } else {
       state.history.push({
         player: { ...state.player },
@@ -314,8 +330,10 @@
 
     if (checkWin()) {
       state.won = true;
+      const levelBonus = Math.max(100, 500 - state.moves * 10 - state.elapsedSeconds * 2);
+      state.score += levelBonus;
       winOverlay.querySelector("h2").textContent = "Level Complete!";
-      winStats.textContent = `Solved in ${state.moves} move${state.moves === 1 ? "" : "s"}`;
+      winStats.textContent = `Solved in ${state.moves} move${state.moves === 1 ? "" : "s"} • ${formatTime(state.elapsedSeconds)} • +${levelBonus} pts`;
       winOverlay.classList.remove("hidden");
       nextBtn.disabled = false;
     }
@@ -541,6 +559,13 @@
   resetBtn.addEventListener("click", () => loadLevel(state.levelIndex));
   nextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
   overlayNextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
+
+  setInterval(() => {
+    if (!state.won && !state.lost) {
+      state.elapsedSeconds += 1;
+      timerDisplay.textContent = formatTime(state.elapsedSeconds);
+    }
+  }, 1000);
 
   loadLevel(0);
   requestAnimationFrame(render);
