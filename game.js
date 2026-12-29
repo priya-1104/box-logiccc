@@ -10,7 +10,9 @@
   const resetBtn = document.getElementById("reset-btn");
   const nextBtn = document.getElementById("next-btn");
   const winOverlay = document.getElementById("win-overlay");
+  const overlayTitle = document.getElementById("overlay-title");
   const winStats = document.getElementById("win-stats");
+  const overlayRetryBtn = document.getElementById("overlay-retry-btn");
   const overlayNextBtn = document.getElementById("overlay-next-btn");
 
   // Legend: '#' wall, 'X' static obstacle, ' ' floor, '.' target, '$' box, '@' player, '*' box on target, '+' player on target
@@ -223,6 +225,15 @@
     undoBtn.disabled = state.history.length === 0 || state.won;
   }
 
+  function triggerLose(reason) {
+    state.lost = true;
+    overlayTitle.textContent = "Level Failed!";
+    overlayTitle.style.color = "#ef4444";
+    winStats.textContent = reason;
+    overlayNextBtn.style.display = "none";
+    winOverlay.classList.remove("hidden");
+    updateHUD();
+  }
   function checkWin() {
     for (const [targetKey, targetNum] of state.targets.entries()) {
       if (state.boxes.get(targetKey) !== targetNum) return false;
@@ -305,7 +316,7 @@
     );
     const crateHitHazard = state.hazards.some((h) => state.boxes.has(keyFor(h.x, h.y)));
     if (playerHitBeforePatrol || crateHitHazard) {
-      loadLevel(state.levelIndex);
+      triggerLose("A moving hazard hit you or a crate.");
       return;
     }
 
@@ -324,7 +335,7 @@
 
     // Check hazard collision after patrol
     if (state.hazards.some((h) => h.x === state.player.x && h.y === state.player.y)) {
-      loadLevel(state.levelIndex);
+      triggerLose("Caught by a moving hazard!");
       return;
     }
 
@@ -332,7 +343,9 @@
       state.won = true;
       const levelBonus = Math.max(100, 500 - state.moves * 10 - state.elapsedSeconds * 2);
       state.score += levelBonus;
-      winOverlay.querySelector("h2").textContent = "Level Complete!";
+      overlayTitle.textContent = "Level Complete!";
+      overlayTitle.style.color = "#22c55e";
+      overlayNextBtn.style.display = "";
       winStats.textContent = `Solved in ${state.moves} move${state.moves === 1 ? "" : "s"} • ${formatTime(state.elapsedSeconds)} • +${levelBonus} pts`;
       winOverlay.classList.remove("hidden");
       nextBtn.disabled = false;
@@ -557,6 +570,7 @@
   window.addEventListener("resize", resizeCanvas);
   undoBtn.addEventListener("click", undo);
   resetBtn.addEventListener("click", () => loadLevel(state.levelIndex));
+  overlayRetryBtn.addEventListener("click", () => loadLevel(state.levelIndex));
   nextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
   overlayNextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
 
