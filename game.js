@@ -202,6 +202,12 @@
       const beyondKey = keyFor(bx, by);
       if (isBlocked(bx, by) || state.boxes.has(beyondKey)) return;
 
+      const crateNum = state.boxes.get(nextKey);
+      // Prevent pushing a crate onto a mismatched numbered target zone
+      if (state.targets.has(beyondKey) && state.targets.get(beyondKey) !== crateNum) {
+        return;
+      }
+
       state.history.push({
         player: { ...state.player },
         boxes: new Map(state.boxes),
@@ -209,7 +215,6 @@
         moves: state.moves
       });
 
-      const crateNum = state.boxes.get(nextKey);
       state.boxes.delete(nextKey);
       state.boxes.set(beyondKey, crateNum);
     } else {
@@ -464,6 +469,7 @@
   }
 
   window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
     const key = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       e.preventDefault();
