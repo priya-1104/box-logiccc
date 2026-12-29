@@ -65,7 +65,7 @@
     levelIndex: 0,
     grid: [],
     targets: new Set(),
-    boxes: new Set(),
+    boxes: new Map(),
     player: { x: 0, y: 0, dir: "down" },
     moves: 0,
     history: [],
@@ -87,13 +87,14 @@
     state.moves = 0;
     state.won = false;
 
+    let crateId = 1;
     for (let y = 0; y < raw.length; y++) {
       const row = [];
       for (let x = 0; x < raw[y].length; x++) {
         const ch = raw[y][x];
         row.push(ch === "#" ? "#" : " ");
         if (ch === "." || ch === "*" || ch === "+") state.targets.add(keyFor(x, y));
-        if (ch === "$" || ch === "*") state.boxes.add(keyFor(x, y));
+        if (ch === "$" || ch === "*") state.boxes.set(keyFor(x, y), crateId++);
         if (ch === "@" || ch === "+") state.player = { x, y, dir: "down" };
       }
       state.grid.push(row);
@@ -162,16 +163,17 @@
 
       state.history.push({
         player: { ...state.player },
-        boxes: new Set(state.boxes),
+        boxes: new Map(state.boxes),
         moves: state.moves
       });
 
+      const crateNum = state.boxes.get(nextKey);
       state.boxes.delete(nextKey);
-      state.boxes.add(beyondKey);
+      state.boxes.set(beyondKey, crateNum);
     } else {
       state.history.push({
         player: { ...state.player },
-        boxes: new Set(state.boxes),
+        boxes: new Map(state.boxes),
         moves: state.moves
       });
     }
@@ -260,20 +262,35 @@
       }
     }
 
-    for (const boxKey of state.boxes) {
+    for (const [boxKey, crateNum] of state.boxes.entries()) {
       const [bx, by] = boxKey.split(",").map(Number);
       const px = ox + bx * ts;
       const py = oy + by * ts;
       const onTarget = state.targets.has(boxKey);
-      const pad = Math.max(4, ts * 0.12);
+      const pad = Math.max(4, ts * 0.1);
+      const size = ts - pad * 2;
 
+      // Crate body
       ctx.fillStyle = onTarget ? COLORS.boxOnTarget : COLORS.box;
       ctx.strokeStyle = onTarget ? COLORS.boxOnTargetBorder : COLORS.boxBorder;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(px + pad, py + pad, ts - pad * 2, ts - pad * 2, 6);
+      ctx.roundRect(px + pad, py + pad, size, size, 6);
       ctx.fill();
       ctx.stroke();
+
+      // Inner crate bevel
+      const innerPad = pad + Math.max(3, ts * 0.06);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + innerPad, py + innerPad, ts - innerPad * 2, ts - innerPad * 2);
+
+      // Unique crate number
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${Math.max(12, Math.floor(ts * 0.42))}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(crateNum), px + ts / 2, py + ts / 2 + 1);
     }
 
     const ppx = ox + state.player.x * ts + ts / 2;
