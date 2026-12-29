@@ -42,6 +42,119 @@ body {
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.game-shell.hidden,
+.menu-screen.hidden {
+  display: none;
+}
+
+.menu-screen {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.menu-card {
+  background: rgba(30, 41, 59, 0.92);
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.menu-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-header h1 {
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+}
+
+.menu-subtitle {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.menu-score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.menu-score-row strong {
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.btn-lg {
+  padding: 11px 18px;
+  font-size: 1rem;
+}
+
+.menu-section h2 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.level-btn {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: #0f172a;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.level-btn:hover {
+  background: #334155;
+}
+
+.level-btn.completed {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.instructions-box ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.overlay-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
 }
 
 .hud {

@@ -1,66 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Box Logic — 2D Puzzle</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
-  <main class="game-shell">
-    <header class="hud">
-      <div class="brand">
-        <span class="logo-box" aria-hidden="true"></span>
-        <h1>BOX LOGIC</h1>
-      </div>
+    <section id="main-menu" class="menu-screen" aria-label="Main Menu">
+      <div class="menu-card">
+        <div class="menu-header">
+          <span class="logo-box" aria-hidden="true"></span>
+          <h1>BOX LOGIC</h1>
+        </div>
+        <p class="menu-subtitle">Push each numbered crate onto its matching target zone. Avoid moving hazards.</p>
 
-      <div class="stats">
-        <div class="stat">
-          <span class="stat-label">LEVEL</span>
-          <span id="level-display" class="stat-value">1 / 8</span>
+        <div class="menu-score-row">
+          <span>TOTAL SCORE</span>
+          <strong id="menu-score-display">0</strong>
         </div>
-        <div class="stat">
-          <span class="stat-label">MOVES</span>
-          <span id="moves-display" class="stat-value">0</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">TIME</span>
-          <span id="timer-display" class="stat-value">00:00</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">SCORE</span>
-          <span id="score-display" class="stat-value">0</span>
-        </div>
-      </div>
 
-      <div class="actions">
-        <button id="undo-btn" class="btn" type="button" title="Undo (Z)">Undo</button>
-        <button id="reset-btn" class="btn" type="button" title="Reset Level (R)">Reset</button>
-        <button id="next-btn" class="btn btn-primary" type="button" disabled>Next</button>
-      </div>
-    </header>
+        <button id="play-btn" class="btn btn-primary btn-lg" type="button">Play Game</button>
 
-    <section class="canvas-stage" aria-label="Game board">
-      <canvas id="game-canvas" width="640" height="480"></canvas>
-      <div id="win-overlay" class="overlay hidden" role="status" aria-live="polite">
-        <div class="overlay-card">
-          <h2 id="overlay-title">Level Complete!</h2>
-          <p id="win-stats">Solved in 0 moves</p>
-          <div class="overlay-actions">
-            <button id="overlay-retry-btn" class="btn" type="button">Retry Level</button>
-            <button id="overlay-next-btn" class="btn btn-primary" type="button">Next Level</button>
-          </div>
+        <div class="menu-section">
+          <h2>Select Level</h2>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+
+        <div class="menu-section instructions-box">
+          <h2>How to Play</h2>
+          <ul>
+            <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> — Move &amp; push numbered crates</li>
+            <li>Match each crate number to its target zone number</li>
+            <li>Avoid red moving hazards — collisions fail the level</li>
+            <li><kbd>Z</kbd> Undo &nbsp;|&nbsp; <kbd>R</kbd> Reset level</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <footer class="controls-bar">
-      <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &amp; Push</span>
-      <span><kbd>Z</kbd> Undo</span>
-      <span><kbd>R</kbd> Reset</span>
-    </footer>
-  </main>
+    <main id="game-shell" class="game-shell hidden">
+      <header class="hud">
+        <div class="brand">
+          <button id="menu-btn" class="btn" type="button" title="Main Menu">Menu</button>
+          <span class="logo-box" aria-hidden="true"></span>
+          <h1>BOX LOGIC</h1>
+        </div>
 
-  <script src="game.js"></script>
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">LEVEL</span>
+            <span id="level-display" class="stat-value">1 / 8</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">MOVES</span>
+            <span id="moves-display" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">TIME</span>
+            <span id="timer-display" class="stat-value">00:00</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">SCORE</span>
+            <span id="score-display" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="undo-btn" class="btn" type="button" title="Undo (Z)">Undo</button>
+          <button id="reset-btn" class="btn" type="button" title="Reset Level (R)">Reset</button>
+          <button id="next-btn" class="btn btn-primary" type="button" disabled>Next</button>
+        </div>
+      </header>
+
+      <section class="canvas-stage" aria-label="Game board">
+        <canvas id="game-canvas" width="640" height="480"></canvas>
+        <div id="win-overlay" class="overlay hidden" role="status" aria-live="polite">
+          <div class="overlay-card">
+            <h2 id="overlay-title">Level Complete!</h2>
+            <p id="win-stats">Solved in 0 moves</p>
+            <div class="overlay-actions">
+              <button id="overlay-retry-btn" class="btn" type="button">Retry Level</button>
+              <button id="overlay-next-btn" class="btn btn-primary" type="button">Next Level</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls-bar">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &amp; Push</span>
+        <span><kbd>Z</kbd> Undo</span>
+        <span><kbd>R</kbd> Reset</span>
+      </footer>
+    </main>
+
+    <script src="game.js"></script>
 </body>
+
 </html>

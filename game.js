@@ -2,6 +2,13 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const mainMenu = document.getElementById("main-menu");
+  const gameShell = document.getElementById("game-shell");
+  const playBtn = document.getElementById("play-btn");
+  const menuBtn = document.getElementById("menu-btn");
+  const levelGrid = document.getElementById("level-grid");
+  const menuScoreDisplay = document.getElementById("menu-score-display");
+
   const levelDisplay = document.getElementById("level-display");
   const movesDisplay = document.getElementById("moves-display");
   const timerDisplay = document.getElementById("timer-display");
@@ -134,6 +141,7 @@
     moves: 0,
     elapsedSeconds: 0,
     score: 0,
+    completedLevels: new Set(),
     history: [],
     won: false,
     lost: false,
@@ -341,6 +349,7 @@
 
     if (checkWin()) {
       state.won = true;
+      state.completedLevels.add(state.levelIndex);
       const levelBonus = Math.max(100, 500 - state.moves * 10 - state.elapsedSeconds * 2);
       state.score += levelBonus;
       overlayTitle.textContent = "Level Complete!";
@@ -553,8 +562,33 @@
     requestAnimationFrame(render);
   }
 
+  function renderLevelGrid() {
+    levelGrid.innerHTML = "";
+    LEVELS.forEach((_, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-btn" + (state.completedLevels.has(idx) ? " completed" : "");
+      btn.textContent = state.completedLevels.has(idx) ? `Level ${idx + 1} ✓` : `Level ${idx + 1}`;
+      btn.addEventListener("click", () => startLevel(idx));
+      levelGrid.appendChild(btn);
+    });
+    menuScoreDisplay.textContent = String(state.score);
+  }
+
+  function showMenu() {
+    renderLevelGrid();
+    gameShell.classList.add("hidden");
+    mainMenu.classList.remove("hidden");
+  }
+
+  function startLevel(index) {
+    mainMenu.classList.add("hidden");
+    gameShell.classList.remove("hidden");
+    loadLevel(index);
+  }
+
   window.addEventListener("keydown", (e) => {
-    if (e.repeat) return;
+    if (e.repeat || gameShell.classList.contains("hidden")) return;
     const key = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       e.preventDefault();
@@ -567,6 +601,8 @@
     else if (key === "r") loadLevel(state.levelIndex);
   });
 
+  playBtn.addEventListener("click", () => startLevel(0));
+  menuBtn.addEventListener("click", showMenu);
   window.addEventListener("resize", resizeCanvas);
   undoBtn.addEventListener("click", undo);
   resetBtn.addEventListener("click", () => loadLevel(state.levelIndex));
@@ -575,12 +611,12 @@
   overlayNextBtn.addEventListener("click", () => loadLevel(state.levelIndex + 1));
 
   setInterval(() => {
-    if (!state.won && !state.lost) {
+    if (!gameShell.classList.contains("hidden") && !state.won && !state.lost) {
       state.elapsedSeconds += 1;
       timerDisplay.textContent = formatTime(state.elapsedSeconds);
     }
   }, 1000);
 
-  loadLevel(0);
+  showMenu();
   requestAnimationFrame(render);
 })();
